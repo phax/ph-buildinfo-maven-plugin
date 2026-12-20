@@ -50,6 +50,13 @@ Configuration items are:
 * `File` **tempDirectory**  
   The directory where the temporary buildinfo files will be saved.  
   Defaults to `${project.build.directory}/buildinfo-maven-plugin`
+* `String` **outputTimestamp**  
+  Timestamp for reproducible build info output, either formatted as ISO 8601
+  (`yyyy-MM-dd'T'HH:mm:ssXXX`) or as an integer representing seconds since the epoch.
+  If unspecified or a single non-digit character, the current time is used.
+  When set and `timeZone` is unspecified, UTC is used.  
+  Defaults to `${project.build.outputTimestamp}`.  
+  Since v5.0.3.
 * `boolean` **withAllSystemProperties**  
   Should all system properties be emitted into the build info? 
   If this flag is set, the **selectedSystemProperties** are cleared, so either this flag or
