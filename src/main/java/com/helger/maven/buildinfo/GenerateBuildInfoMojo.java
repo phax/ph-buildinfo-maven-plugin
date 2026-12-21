@@ -20,16 +20,18 @@ import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
 import java.time.DateTimeException;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TimeZone;
 
 import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Exclusion;
@@ -45,10 +47,12 @@ import org.apache.maven.project.MavenProject;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.style.VisibleForTesting;
 import com.helger.base.CGlobal;
 import com.helger.base.io.EAppend;
 import com.helger.base.rt.NonBlockingProperties;
 import com.helger.base.string.StringHelper;
+import com.helger.base.string.StringParser;
 import com.helger.base.system.SystemProperties;
 import com.helger.cache.regex.RegExHelper;
 import com.helger.collection.CollectionHelper;
@@ -105,10 +109,22 @@ public final class GenerateBuildInfoMojo extends AbstractMojo
 
   /**
    * Set the time zone to be used. Use "UTC" for the universal timezone. Otherwise Strings like
-   * "Europe/Vienna" should be used. If unspecified, the system default time zone is used.
+   * "Europe/Vienna" should be used. If unspecified, UTC is used when <code>outputTimestamp</code>
+   * is set, otherwise the system default time zone is used.
    */
   @Parameter (property = "timeZone")
   private String timeZone;
+
+  /**
+   * Timestamp for reproducible build info output, either formatted as ISO 8601
+   * (<code>yyyy-MM-dd'T'HH:mm:ssXXX</code>) or as an integer representing seconds since the epoch.
+   * If unspecified or a single non-digit character, the current time is used. When set and
+   * <code>timeZone</code> is unspecified, UTC is used.
+   *
+   * @since 5.0.3
+   */
+  @Parameter (defaultValue = "${project.build.outputTimestamp}")
+  private String outputTimestamp;
 
   /**
    * Should all system properties be emitted into the build info? If this flag is set, the
@@ -244,11 +260,7 @@ public final class GenerateBuildInfoMojo extends AbstractMojo
     try
     {
       // Try to resolve ID -> throws exception if unknown
-      final ZoneId aDefaultZoneId = ZoneId.of (sTimeZone);
-
-      // getTimeZone falls back to GMT if unknown
-      final TimeZone aDefaultTimeZone = TimeZone.getTimeZone (aDefaultZoneId);
-      TimeZone.setDefault (aDefaultTimeZone);
+      ZoneId.of (sTimeZone);
       timeZone = sTimeZone;
     }
     catch (final DateTimeException ex)
@@ -396,11 +408,61 @@ public final class GenerateBuildInfoMojo extends AbstractMojo
     return false;
   }
 
-  @NonNull
-  private JsonProps _determineBuildInfoProperties ()
+  /**
+   * Parse the provided output timestamp the same way the Maven archiver does.
+   *
+   * @param sOutputTimestamp
+   *        The value to parse. May be <code>null</code>.
+   * @return <code>null</code> if the value is <code>null</code> or empty or a single non-digit
+   *         character (used to disable an inherited timestamp). Otherwise the parsed instant,
+   *         truncated to seconds.
+   * @throws MojoExecutionException
+   *         If the value is neither an epoch second value nor a valid ISO 8601 date time with
+   *         offset.
+   */
+  @VisibleForTesting
+  @Nullable
+  static Instant parseOutputTimestamp (@Nullable final String sOutputTimestamp) throws MojoExecutionException
   {
-    // Get the current time, using the time zone specified in the settings
-    final LocalDateTime aDT = LocalDateTime.now (Clock.systemDefaultZone ());
+    if (sOutputTimestamp == null)
+      return null;
+
+    final boolean bIsNumeric = StringParser.isUnsignedLong (sOutputTimestamp);
+
+    // A single non-digit character disables an inherited POM timestamp
+    if (sOutputTimestamp.length () < 2 && !bIsNumeric)
+      return null;
+
+    try
+    {
+      if (bIsNumeric)
+        return Instant.ofEpochSecond (Long.parseLong (sOutputTimestamp));
+      return OffsetDateTime.parse (sOutputTimestamp).toInstant ().truncatedTo (ChronoUnit.SECONDS);
+    }
+    catch (final NumberFormatException | DateTimeException ex)
+    {
+      throw new MojoExecutionException ("Invalid project.build.outputTimestamp value '" + sOutputTimestamp + "'", ex);
+    }
+  }
+
+  @NonNull
+  private JsonProps _determineBuildInfoProperties () throws MojoExecutionException
+  {
+    final Instant aOutputTimestamp = parseOutputTimestamp (outputTimestamp);
+    final ZoneId aZoneID;
+    final ZonedDateTime aZonedDT;
+    if (aOutputTimestamp != null)
+    {
+      aZoneID = timeZone != null ? ZoneId.of (timeZone) : ZoneOffset.UTC;
+      aZonedDT = ZonedDateTime.ofInstant (aOutputTimestamp, aZoneID);
+    }
+    else
+    {
+      // Get the current time, using the time zone specified in the settings
+      aZoneID = timeZone != null ? ZoneId.of (timeZone) : ZoneId.systemDefault ();
+      aZonedDT = ZonedDateTime.now (aZoneID);
+    }
+    final LocalDateTime aDT = aZonedDT.toLocalDateTime ();
 
     // Build the default properties
     final JsonProps aProps = new JsonProps ();
@@ -524,12 +586,9 @@ public final class GenerateBuildInfoMojo extends AbstractMojo
     }
 
     // Build date and time
-    final ZoneId aZoneID = timeZone != null ? ZoneId.of (timeZone) : ZoneId.systemDefault ();
-    final ZonedDateTime aZonedDT = ZonedDateTime.of (aDT, aZoneID);
     final int nOfsSecs = aZonedDT.getOffset ().getTotalSeconds ();
     aProps.getChildren ("build", "datetime").add ("text", aDT.toString ());
-    aProps.getChildren ("build", "datetime")
-          .add ("millis", ZonedDateTime.of (aDT, ZoneId.systemDefault ()).toInstant ().toEpochMilli ());
+    aProps.getChildren ("build", "datetime").add ("millis", aZonedDT.toInstant ().toEpochMilli ());
     aProps.getChildren ("build", "datetime").add ("date", aDT.toLocalDate ().toString ());
     aProps.getChildren ("build", "datetime").add ("time", aDT.toLocalTime ().toString ());
     aProps.getChildren ("build", "datetime", "timezone").add ("id", aZoneID.getId ());
