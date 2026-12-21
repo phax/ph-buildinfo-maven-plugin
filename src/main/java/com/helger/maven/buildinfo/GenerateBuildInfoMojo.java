@@ -26,6 +26,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
@@ -458,7 +459,7 @@ public final class GenerateBuildInfoMojo extends AbstractMojo
     final ZonedDateTime aZonedDT;
     if (aOutputTimestamp != null)
     {
-      aZoneID = timeZone != null ? ZoneId.of (timeZone) : ZoneId.of ("UTC");
+      aZoneID = timeZone != null ? ZoneId.of (timeZone) : ZoneOffset.UTC;
       aZonedDT = ZonedDateTime.ofInstant (aOutputTimestamp, aZoneID);
     }
     else
