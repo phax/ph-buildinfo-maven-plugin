@@ -48,7 +48,7 @@ Configuration items are:
   Defaults to `pom`.
   Since v2.1.0 
 * `File` **tempDirectory**  
-  The directory where the temporary buildinfo files will be saved.  
+  The directory where the temporary buildinfo files will be saved.
   Defaults to `${project.build.directory}/buildinfo-maven-plugin`
 * `String` **outputTimestamp**  
   Timestamp for reproducible build info output, either formatted as ISO 8601
@@ -56,51 +56,51 @@ Configuration items are:
   If unspecified or a single non-digit character, the current time is used.
   When set and `timeZone` is unspecified, UTC is used.
   Note: when set, the `build.datetime.*` values contain this timestamp and no longer the actual build time.
-  A project that inherits the property from a parent POM without setting its own reports the parent's timestamp.  
-  Defaults to `${project.build.outputTimestamp}`.  
+  A project that inherits the property from a parent POM without setting its own reports the parent's timestamp.
+  Defaults to `${project.build.outputTimestamp}`.
   Since v5.0.3.
 * `boolean` **withAllSystemProperties**  
   Should all system properties be emitted into the build info? 
   If this flag is set, the **selectedSystemProperties** are cleared, so either this flag or
-  the **selectedSystemProperties** should be used. All contained system properties are prefixed with
-  `systemproperty.` in the generated file.  
+  the **selectedSystemProperties** should be used.
+  All contained system properties are prefixed with `systemproperty.` in the generated file.
   Defaults to `false`.
 * `HashSet <String>` **selectedSystemProperties**  
-   A selected subset of system property names 
-   to be emitted. Each element can be a regular expression to match more than one potential 
-   system property. If this set is not empty, the **withSystemProperties** property should not 
-   need to be enabled. All contained system properties are prefixed with `systemproperty.`
+   A selected subset of system property names to be emitted.
+   Each element can be a regular expression to match more than one potential system property.
+   If this set is not empty, the **withSystemProperties** property should not need to be enabled.
+   All contained system properties are prefixed with `systemproperty.`
    in the generated file.
 * `HashSet<String>` **ignoredSystemProperties**  
-   A selected subset of system property names 
-   to be ignored. Each element can be a regular expression to match more than one potential system
-   property. Ignored system properties take precedence over selected system properties. 
+   A selected subset of system property names to be ignored.
+   Each element can be a regular expression to match more than one potential system property.
+   Ignored system properties take precedence over selected system properties.
    They are also ignored if **withAllSystemProperties** is set to `true`.
 * `boolean` **withAllEnvVars**  
    Should all environment variables be emitted into the build info? If this flag is set, 
    the selectedEnvVars are cleared, so either this flag or the **selectedEnvVars** should be used.
-   All contained environment variables are prefixed with `envvar.` in the generated file.  
+   All contained environment variables are prefixed with `envvar.` in the generated file.
    Defaults to `false`.
 * `HashSet <String>` **selectedEnvVars**  
-   A selected subset of environment variables names to be emitted. Each element can be 
-   a regular expression to match more than one potential environment variables. 
+   A selected subset of environment variables names to be emitted.
+   Each element can be a regular expression to match more than one potential environment variables.
    If this set is not empty, the **withEnvVars** property does not need to be enabled.
    All contained environment variables are prefixed with `envvar.` in the generated file.
 * `HashSet <String>` **ignoredEnvVars**  
-   A selected subset of environment variables names to be ignored. Each element can be a 
-   regular expression to match more than one potential environment variables. Ignored 
-   environment variables take precedence over selected environment variables.
+   A selected subset of environment variables names to be ignored.
+   Each element can be a regular expression to match more than one potential environment variables.
+   Ignored environment variables take precedence over selected environment variables.
    They are also ignored if withAllEnvVars is set to `true`.
 * `boolean` **withPluginConfiguration**  
    Should the configuration of each build plugin be emitted into the build info? It is emitted as
    an XML structure per plugin and usually makes up the biggest part of the generated file.
-   The group ID, artifact ID, version and key of each plugin are always emitted.  
-   Defaults to `true`.  
+   The group ID, artifact ID, version and key of each plugin are always emitted.
+   Defaults to `true`.
    Since v5.0.2.
 * `boolean` **formatXML**  
    Generate build info in .XML format? It is safe to generate multiple formats in one run!  
-   Defaults to `true`.  
-   The created file is always **targetPath** + `buildinfo.xml`.  
+   Defaults to `true`.
+   The created file is always **targetPath** + `buildinfo.xml`. 
    The generated file has the following layout:
 ```xml     
 <mapping>
@@ -126,7 +126,7 @@ Configuration items are:
 
 # News and noteworthy
 
-v5.0.3 - work in progress
+v5.0.3 - 2026-12-21
 * The build date and time now honour `project.build.outputTimestamp` for reproducible builds (new configuration item `outputTimestamp`).
   If set and no `timeZone` is configured, UTC is used.
   See [issue #8](https://github.com/phax/ph-buildinfo-maven-plugin/issues/8) and [PR #9](https://github.com/phax/ph-buildinfo-maven-plugin/pull/9) - thanks @msuozzo
