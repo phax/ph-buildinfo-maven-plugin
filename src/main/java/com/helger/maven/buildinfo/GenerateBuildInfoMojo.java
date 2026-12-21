@@ -48,10 +48,12 @@ import org.apache.maven.project.MavenProject;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import com.helger.annotation.style.VisibleForTesting;
 import com.helger.base.CGlobal;
 import com.helger.base.io.EAppend;
 import com.helger.base.rt.NonBlockingProperties;
 import com.helger.base.string.StringHelper;
+import com.helger.base.string.StringParser;
 import com.helger.base.system.SystemProperties;
 import com.helger.cache.regex.RegExHelper;
 import com.helger.collection.CollectionHelper;
@@ -411,26 +413,34 @@ public final class GenerateBuildInfoMojo extends AbstractMojo
     return false;
   }
 
-  private static boolean _isNumeric (@NonNull final String sStr)
-  {
-    if (sStr.isEmpty ())
-      return false;
-    for (int nIndex = 0; nIndex < sStr.length (); ++nIndex)
-      if (!Character.isDigit (sStr.charAt (nIndex)))
-        return false;
-    return true;
-  }
-
+  /**
+   * Parse the provided output timestamp the same way the Maven archiver does.
+   *
+   * @param sOutputTimestamp
+   *        The value to parse. May be <code>null</code>.
+   * @return <code>null</code> if the value is <code>null</code> or empty or a single non-digit
+   *         character (used to disable an inherited timestamp). Otherwise the parsed instant,
+   *         truncated to seconds.
+   * @throws MojoExecutionException
+   *         If the value is neither an epoch second value nor a valid ISO 8601 date time with
+   *         offset.
+   */
+  @VisibleForTesting
   @Nullable
-  private static Instant _parseOutputTimestamp (@Nullable final String sOutputTimestamp) throws MojoExecutionException
+  static Instant parseOutputTimestamp (@Nullable final String sOutputTimestamp) throws MojoExecutionException
   {
+    if (sOutputTimestamp == null)
+      return null;
+
+    final boolean bIsNumeric = StringParser.isUnsignedLong (sOutputTimestamp);
+
     // A single non-digit character disables an inherited POM timestamp
-    if (sOutputTimestamp == null || (sOutputTimestamp.length () < 2 && !_isNumeric (sOutputTimestamp)))
+    if (sOutputTimestamp.length () < 2 && !bIsNumeric)
       return null;
 
     try
     {
-      if (_isNumeric (sOutputTimestamp))
+      if (bIsNumeric)
         return Instant.ofEpochSecond (Long.parseLong (sOutputTimestamp));
       return OffsetDateTime.parse (sOutputTimestamp).toInstant ().truncatedTo (ChronoUnit.SECONDS);
     }
@@ -443,7 +453,7 @@ public final class GenerateBuildInfoMojo extends AbstractMojo
   @NonNull
   private JsonProps _determineBuildInfoProperties () throws MojoExecutionException
   {
-    final Instant aOutputTimestamp = _parseOutputTimestamp (outputTimestamp);
+    final Instant aOutputTimestamp = parseOutputTimestamp (outputTimestamp);
     final ZoneId aZoneID;
     final ZonedDateTime aZonedDT;
     if (aOutputTimestamp != null)

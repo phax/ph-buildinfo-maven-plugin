@@ -54,7 +54,9 @@ Configuration items are:
   Timestamp for reproducible build info output, either formatted as ISO 8601
   (`yyyy-MM-dd'T'HH:mm:ssXXX`) or as an integer representing seconds since the epoch.
   If unspecified or a single non-digit character, the current time is used.
-  When set and `timeZone` is unspecified, UTC is used.  
+  When set and `timeZone` is unspecified, UTC is used.
+  Note: when set, the `build.datetime.*` values contain this timestamp and no longer the actual build time.
+  A project that inherits the property from a parent POM without setting its own reports the parent's timestamp.  
   Defaults to `${project.build.outputTimestamp}`.  
   Since v5.0.3.
 * `boolean` **withAllSystemProperties**  
@@ -123,6 +125,11 @@ Configuration items are:
   Since v2.1.0.
 
 # News and noteworthy
+
+v5.0.3 - work in progress
+* The build date and time now honour `project.build.outputTimestamp` for reproducible builds (new configuration item `outputTimestamp`).
+  If set and no `timeZone` is configured, UTC is used.
+  See [issue #8](https://github.com/phax/ph-buildinfo-maven-plugin/issues/8) and [PR #9](https://github.com/phax/ph-buildinfo-maven-plugin/pull/9) - thanks @msuozzo
 
 v5.0.2 - 2026-10-25
 * Added new configuration item `withPluginConfiguration` to leave out the build plugin configurations.
