@@ -20,7 +20,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
-import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -33,7 +32,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TimeZone;
 
 import org.apache.maven.model.Dependency;
 import org.apache.maven.model.Exclusion;
@@ -262,11 +260,7 @@ public final class GenerateBuildInfoMojo extends AbstractMojo
     try
     {
       // Try to resolve ID -> throws exception if unknown
-      final ZoneId aDefaultZoneId = ZoneId.of (sTimeZone);
-
-      // getTimeZone falls back to GMT if unknown
-      final TimeZone aDefaultTimeZone = TimeZone.getTimeZone (aDefaultZoneId);
-      TimeZone.setDefault (aDefaultTimeZone);
+      ZoneId.of (sTimeZone);
       timeZone = sTimeZone;
     }
     catch (final DateTimeException ex)
@@ -465,9 +459,8 @@ public final class GenerateBuildInfoMojo extends AbstractMojo
     else
     {
       // Get the current time, using the time zone specified in the settings
-      final LocalDateTime aNow = LocalDateTime.now (Clock.systemDefaultZone ());
       aZoneID = timeZone != null ? ZoneId.of (timeZone) : ZoneId.systemDefault ();
-      aZonedDT = ZonedDateTime.of (aNow, aZoneID);
+      aZonedDT = ZonedDateTime.now (aZoneID);
     }
     final LocalDateTime aDT = aZonedDT.toLocalDateTime ();
 

@@ -130,6 +130,7 @@ v5.0.3 - work in progress
 * The build date and time now honour `project.build.outputTimestamp` for reproducible builds (new configuration item `outputTimestamp`).
   If set and no `timeZone` is configured, UTC is used.
   See [issue #8](https://github.com/phax/ph-buildinfo-maven-plugin/issues/8) and [PR #9](https://github.com/phax/ph-buildinfo-maven-plugin/pull/9) - thanks @msuozzo
+* The configuration item `timeZone` no longer changes the default time zone of the whole JVM.
 
 v5.0.2 - 2026-10-25
 * Added new configuration item `withPluginConfiguration` to leave out the build plugin configurations.
